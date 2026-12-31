@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>C1D27 // BREACH PROTOCOL</title>
+  <style>
+    :root {
+      --cyber-yellow: #FCEE0A;
+      --cyber-black: #050505;
+      --cyber-cyan: #00F0FF;
+      --cyber-red: #FF003C;
+      --cyber-dark: #111114;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background-color: var(--cyber-black);
+      color: var(--cyber-yellow);
+      font-family: 'Courier New', Courier, monospace;
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      user-select: none;
+    }
+
+    /* Fondo de lluvia de datos Cyberpunk */
+    #matrix {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      z-index: 1;
+      opacity: 0.22;
+    }
+
+    /* Líneas de escaneo retro CRT */
+    .scanlines {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%);
+      background-size: 100% 4px;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    /* Terminal principal */
+    #terminal {
+      position: relative;
+      z-index: 3;
+      width: 92%;
+      max-width: 920px;
+      height: 86vh;
+      background: rgba(10, 10, 12, 0.92);
+      border: 2px solid var(--cyber-yellow);
+      box-shadow: 0 0 25px rgba(252, 238, 10, 0.35), inset 0 0 15px rgba(252, 238, 10, 0.1);
+      padding: 25px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      clip-path: polygon(0 0, 96% 0, 100% 6%, 100% 100%, 4% 100%, 0 94%);
+    }
+
+    .ascii-art {
+      color: var(--cyber-yellow);
+      font-size: 13px;
+      line-height: 1.15;
+      font-weight: bold;
+      text-shadow: 0 0 8px rgba(252, 238, 10, 0.7);
+      margin-bottom: 18px;
+      white-space: pre;
+      text-align: center;
+      border-bottom: 1px dashed var(--cyber-yellow);
+      padding-bottom: 12px;
+    }
+
+    #log-container {
+      flex: 1;
+      overflow-y: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      font-size: 15px;
+      line-height: 1.5;
+    }
+
+    .log-line { margin: 2px 0; }
+    .log-cyan { color: var(--cyber-cyan); }
+    .log-red { color: var(--cyber-red); font-weight: bold; }
+
+    /* Ventana realista de descarga (SIN vibración) */
+    #download-window {
+      display: none;
+      position: fixed;
+      z-index: 10;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      width: 420px;
+      max-width: 90%;
+      background: #1a1a1d;
+      border: 1px solid #3c3c42;
+      box-shadow: 0 15px 40px rgba(0, 0, 0, 0.85);
+      color: #f1f1f1;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .win-header {
+      background: #101012;
+      padding: 10px 14px;
+      font-size: 13px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #2d2d32;
+      color: var(--cyber-yellow);
+    }
+
+    .win-body {
+      padding: 18px;
+    }
+
+    .win-filename {
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .win-sub {
+      font-size: 12px;
+      color: #a0a0a8;
+      margin-bottom: 14px;
+    }
+
+    .dl-bar-bg {
+      width: 100%;
+      height: 8px;
+      background: #2e2e34;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    #dl-bar-fill {
+      width: 0%;
+      height: 100%;
+      background: var(--cyber-yellow);
+      transition: width 0.15s linear;
+    }
+
+    .dl-stats {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: #bbb;
+      margin-top: 8px;
+    }
+
+    /* MessageBox realista estilo sistema operativo */
+    #msgbox-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      z-index: 20;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .msgbox {
+      width: 390px;
+      max-width: 90%;
+      background: #f3f3f3;
+      color: #111;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      border-radius: 4px;
+      box-shadow: 0 12px 35px rgba(0, 0, 0, 0.7);
+      overflow: hidden;
+    }
+
+    .msgbox-title {
+      background: #e5e5e5;
+      padding: 9px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+      border-bottom: 1px solid #d4d4d4;
+    }
+
+    .msgbox-content {
+      padding: 20px 18px;
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+      font-size: 13.5px;
+      line-height: 1.4;
+    }
+
+    .msgbox-icon {
+      font-size: 26px;
+      line-height: 1;
+    }
+
+    .msgbox-footer {
+      background: #e8e8e8;
+      padding: 10px 16px;
+      display: flex;
+      justify-content: flex-end;
+      border-top: 1px solid #d8d8d8;
+    }
+
+    .msgbox-btn {
+      padding: 6px 22px;
+      background: #0078d4;
+      color: #fff;
+      border: none;
+      border-radius: 3px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .msgbox-btn:hover { background: #0066b5; }
+
+    /* Pantalla oscura final (simulando navegador cerrado / escritorio) */
+    #closed-screen {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: #0a0a0d;
+      z-index: 30;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+    }
+
+    /* Notificación estilo celular */
+    .phone-notification {
+      position: fixed;
+      top: -150px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 360px;
+      max-width: 92%;
+      background: rgba(28, 28, 32, 0.96);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 18px;
+      padding: 14px 16px;
+      color: #fff;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.85);
+      transition: top 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 40;
+    }
+
+    .phone-notification.show {
+      top: 28px;
+    }
+
+    .notif-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: #a8a8b3;
+      margin-bottom: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .notif-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #ff453a;
+      margin-bottom: 3px;
+    }
+
+    .notif-body {
+      font-size: 13px;
+      color: #e5e5ea;
+      line-height: 1.35;
+    }
+
+    #restart-btn {
+      margin-top: 25px;
+      padding: 8px 18px;
+      background: transparent;
+      border: 1px solid #333;
+      color: #666;
+      font-size: 12px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    #restart-btn:hover { color: #ccc; border-color: #888; }
+  </style>
+</head>
+<body>
+
+  <canvas id="matrix"></canvas>
+  <div class="scanlines"></div>
+
+  <!-- Terminal con C1D27 en arte ASCII -->
+  <div id="terminal">
+    <pre class="ascii-art">
+  ______  __   ______   _______  ________ 
+ /      \/  | /      \ /       \/        |
+/$$$$$$  $$ |/$$$$$$  |$$$$$$$  $$$$$$$$/ 
+$$ |  $$/$$ |$$ |  $$ |$$ |  $$ |   /$$/  
+$$ |     $$ |$$ |  $$ |$$ |  $$ |  /$$/   
+$$ |   __$$ |$$ |  $$ |$$ |  $$ | /$$/    
+$$ \__/  $$ |$$ \__$$ |$$ |__$$ |/$$/     
+$$    $$/$$ |$$    $$/ $$    $$/ $$ |     
+ $$$$$$/ $$/  $$$$$$/  $$$$$$$/  $$/      
+    </pre>
+    <div id="log-container"></div>
+  </div>
+
+  <!-- Ventana realista de descarga -->
+  <div id="download-window">
+    <div class="win-header">
+      <span>Descarga del sistema // C1D27</span>
+      <span>_ □ ×</span>
+    </div>
+    <div class="win-body">
+      <div class="win-filename">datos_usuario_backup.tar.gz</div>
+      <div class="win-sub">De: 185.220.101.4 (Conexión remota segura)</div>
+      <div class="dl-bar-bg">
+        <div id="dl-bar-fill"></div>
+      </div>
+      <div class="dl-stats">
+        <span id="dl-percent">0% completado</span>
+        <span id="dl-size">0.0 MB / 482.6 MB</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- MessageBox realista -->
+  <div id="msgbox-overlay">
+    <div class="msgbox">
+      <div class="msgbox-title">
+        <span>Sistema de Seguridad</span>
+        <span>×</span>
+      </div>
+      <div class="msgbox-content">
+        <div class="msgbox-icon">⚠️</div>
+        <div>
+          <strong>Transferencia finalizada.</strong><br><br>
+          Se detectó un ciberataque (C1D27) y se extrajeron los datos del dispositivo. El navegador se cerrará ahora por seguridad.
+        </div>
+      </div>
+      <div class="msgbox-footer">
+        <button class="msgbox-btn" id="msgbox-ok">Aceptar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pantalla de navegador cerrado + notificación de celular -->
+  <div id="closed-screen">
+    <div class="phone-notification" id="phone-notif">
+      <div class="notif-header">
+        <span>📱 Seguridad del Dispositivo</span>
+        <span>ahora</span>
+      </div>
+      <div class="notif-title">Alerta crítica: Ciberataque detectado</div>
+      <div class="notif-body">
+        Se descargaron tus datos desde el navegador (C1D27). Tu sesión fue cerrada automáticamente.
+      </div>
+    </div>
+
+    <p style="color: #444; font-size: 13px;">[ Sesión y pestaña finalizadas — Simulación ]</p>
+    <button id="restart-btn" onclick="location.reload()">Reiniciar simulación</button>
+  </div>
+
+  <script>
+    // --- Fondo Matrix Cyber-Yellow ---
+    const canvas = document.getElementById('matrix');
+    const ctx = canvas.getContext('2d');
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    const chars = 'C1D2701#$%&*+=-:/<>?';
+    const fontSize = 14;
+    const columns = Math.floor(canvas.width / fontSize);
+    const drops = Array(columns).fill(1);
+
+    function drawMatrix() {
+      ctx.fillStyle = 'rgba(5, 5, 5, 0.08)';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#FCEE0A';
+      ctx.font = fontSize + 'px monospace';
+
+      for (let i = 0; i < drops.length; i++) {
+        const text = chars[Math.floor(Math.random() * chars.length)];
+        ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+        if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
+          drops[i] = 0;
+        }
+        drops[i]++;
+      }
+    }
+    const matrixInterval = setInterval(drawMatrix, 35);
+
+    // --- Secuencia de la terminal ---
+    const logContainer = document.getElementById('log-container');
+    const lines = [
+      { text: "[SYS] Inicializando protocolo C1D27...", cls: "" },
+      { text: "[NET] Conectando al nodo 185.220.101.4...", cls: "log-cyan" },
+      { text: "[OK]  Firewall omitido. Acceso de lectura obtenido.", cls: "" },
+      { text: "[SYS] Indexando archivos locales y sesiones del navegador...", cls: "" },
+      { text: "[WARN] Paquete de datos preparado: 482.6 MB", cls: "log-cyan" },
+      { text: "[EXEC] Iniciando descarga externa...", cls: "log-red" }
+    ];
+
+    let index = 0;
+    function printLogs() {
+      if (index < lines.length) {
+        const p = document.createElement('p');
+        p.className = 'log-line ' + lines[index].cls;
+        p.textContent = "> " + lines[index].text;
+        logContainer.appendChild(p);
+        index++;
+        setTimeout(printLogs, Math.random() * 400 + 350);
+      } else {
+        setTimeout(startDownloadWindow, 400);
+      }
+    }
+
+    // --- Ventana de descarga (sin vibración) ---
+    const downloadWindow = document.getElementById('download-window');
+    const dlBarFill = document.getElementById('dl-bar-fill');
+    const dlPercent = document.getElementById('dl-percent');
+    const dlSize = document.getElementById('dl-size');
+
+    function startDownloadWindow() {
+      downloadWindow.style.display = 'block';
+      let progress = 0;
+      const totalMB = 482.6;
+
+      const dlInterval = setInterval(() => {
+        progress += Math.floor(Math.random() * 7 + 4);
+        if (progress >= 100) {
+          progress = 100;
+          clearInterval(dlInterval);
+          setTimeout(showMessageBox, 600);
+        }
+        dlBarFill.style.width = progress + '%';
+        dlPercent.textContent = progress + '% completado';
+        const currentMB = ((progress / 100) * totalMB).toFixed(1);
+        dlSize.textContent = `${currentMB} MB / ${totalMB} MB`;
+      }, 180);
+    }
+
+    // --- MessageBox realista ---
+    const msgboxOverlay = document.getElementById('msgbox-overlay');
+    const msgboxOk = document.getElementById('msgbox-ok');
+
+    function showMessageBox() {
+      downloadWindow.style.display = 'none';
+      msgboxOverlay.style.display = 'flex';
+    }
+
+    // --- Cierre del navegador y notificación del celular ---
+    msgboxOk.addEventListener('click', () => {
+      // Intenta cerrar la pestaña si el navegador lo permite
+      window.close();
+
+      // Si el navegador bloquea el cierre automático, simula el cierre total
+      clearInterval(matrixInterval);
+      msgboxOverlay.style.display = 'none';
+      document.getElementById('terminal').style.display = 'none';
+      canvas.style.display = 'none';
+
+      const closedScreen = document.getElementById('closed-screen');
+      closedScreen.style.display = 'flex';
+
+      // Muestra la notificación estilo celular después de "cerrarse"
+      setTimeout(() => {
+        document.getElementById('phone-notif').classList.add('show');
+      }, 650);
+    });
+
+    // Iniciar
+    setTimeout(printLogs, 500);
+  </script>
+</body>
+</html>
